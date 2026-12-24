@@ -1,7 +1,12 @@
 # CLUTCH-SecureVault
 
-SecureVault encrypts a single local file with a passphrase. It uses Argon2id for
-key derivation and XChaCha20-Poly1305 for authenticated encryption.
+## English
+
+An experimental tool written in Rust that encrypts a local file with a passphrase. When you decrypt the file, the tool checks whether it has been altered before writing the result.
+
+## Français
+
+Un outil expérimental écrit en Rust qui chiffre un fichier local avec une phrase secrète. Au déchiffrement, il vérifie que le fichier n’a pas été modifié avant d’écrire le résultat.
 
 ## Usage
 
@@ -25,3 +30,5 @@ cargo clippy --locked --all-targets -- -D warnings
 
 This is a development preview. Independent review is required before storing
 real secrets. See [DESIGN.md](DESIGN.md) for the file format and threat model.
+
+— **CLUTCH0x**
