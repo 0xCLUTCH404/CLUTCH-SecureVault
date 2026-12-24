@@ -1,12 +1,16 @@
 # CLUTCH-SecureVault
 
-## English
+### English · From a file to a vault and back
 
-An experimental tool written in Rust that encrypts a local file with a passphrase. When you decrypt the file, the tool checks whether it has been altered before writing the result.
+**Original file → passphrase → encrypted file → verified decryption**
 
-## French
+SecureVault checks that the encrypted data is intact before writing the recovered file. Start with a disposable test file.
 
-Un outil expérimental écrit en Rust qui chiffre un fichier local avec une phrase secrète. Au déchiffrement, il vérifie que le fichier n’a pas été modifié avant d’écrire le résultat.
+### French · Un essai avec un fichier de test
+
+Chiffre un fichier avec une phrase secrète, puis récupère-le dans un autre fichier. Essaie ensuite une phrase incorrecte pour observer le refus du déchiffrement.
+
+> Version expérimentale. Utilise des fichiers de test en attendant une revue indépendante.
 
 ## Usage
 
