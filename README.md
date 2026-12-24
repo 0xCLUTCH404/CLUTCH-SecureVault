@@ -1,12 +1,12 @@
 # CLUTCH-SecureVault
 
-### English · From a file to a vault and back
+### 🇬🇧 English · From a file to a vault and back
 
 **Original file → passphrase → encrypted file → verified decryption**
 
 SecureVault checks that the encrypted data is intact before writing the recovered file. Start with a disposable test file.
 
-### French · Un essai avec un fichier de test
+### 🇫🇷 French · Un essai avec un fichier de test
 
 Chiffre un fichier avec une phrase secrète, puis récupère-le dans un autre fichier. Essaie ensuite une phrase incorrecte pour observer le refus du déchiffrement.
 
