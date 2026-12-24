@@ -4,7 +4,7 @@
 
 An experimental tool written in Rust that encrypts a local file with a passphrase. When you decrypt the file, the tool checks whether it has been altered before writing the result.
 
-## Français
+## French
 
 Un outil expérimental écrit en Rust qui chiffre un fichier local avec une phrase secrète. Au déchiffrement, il vérifie que le fichier n’a pas été modifié avant d’écrire le résultat.
 
