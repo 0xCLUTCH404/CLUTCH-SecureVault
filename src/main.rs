@@ -56,6 +56,16 @@ fn run() -> io::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+fn main() -> ExitCode {
+    match run() {
+        Ok(status) => status,
+        Err(error) => {
+            eprintln!("SecureVault: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,15 +97,5 @@ mod tests {
             io::ErrorKind::AlreadyExists
         );
         Ok(())
-    }
-}
-
-fn main() -> ExitCode {
-    match run() {
-        Ok(status) => status,
-        Err(error) => {
-            eprintln!("SecureVault: {error}");
-            ExitCode::FAILURE
-        }
     }
 }
