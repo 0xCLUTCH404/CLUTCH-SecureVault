@@ -53,12 +53,15 @@ fn read_bounded(path: &Path, limit: usize) -> io::Result<Zeroizing<Vec<u8>>> {
     Ok(data)
 }
 
-fn write_new(destination: &Path, parts: &[&[u8]]) -> io::Result<()> {
-    let directory = destination
+pub(crate) fn destination_directory(destination: &Path) -> &Path {
+    destination
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    let mut temporary = NamedTempFile::new_in(directory)?;
+        .unwrap_or_else(|| Path::new("."))
+}
+
+fn write_new(destination: &Path, parts: &[&[u8]]) -> io::Result<()> {
+    let mut temporary = NamedTempFile::new_in(destination_directory(destination))?;
     for part in parts {
         temporary.write_all(part)?;
     }
