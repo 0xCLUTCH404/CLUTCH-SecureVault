@@ -1,5 +1,5 @@
 use argon2::{Algorithm, Argon2, Params, Version};
-use chacha20poly1305::{aead::AeadInPlace, KeyInit, Tag, XChaCha20Poly1305, XNonce};
+use chacha20poly1305::{aead::AeadInOut, KeyInit, Tag, XChaCha20Poly1305, XNonce};
 use std::{
     fs::{self, File},
     io::{self, Read, Write},
@@ -77,9 +77,10 @@ pub fn encrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::R
     getrandom::fill(&mut header[SALT_START..])
         .map_err(|_| io::Error::other("could not obtain operating-system randomness"))?;
     let cipher = cipher(password, &header[SALT_START..NONCE_START])?;
-    let nonce = XNonce::from_slice(&header[NONCE_START..]);
+    let nonce =
+        XNonce::try_from(&header[NONCE_START..]).map_err(|_| invalid("invalid nonce length"))?;
     let tag = cipher
-        .encrypt_in_place_detached(nonce, &header, &mut contents)
+        .encrypt_inout_detached(&nonce, &header, contents.as_mut_slice().into())
         .map_err(|_| io::Error::other("encryption failed"))?;
     write_new(destination, &[&header, &contents, &tag])
 }
@@ -95,9 +96,11 @@ pub fn decrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::R
     let (header, payload) = contents.split_at_mut(HEADER_LEN);
     let (ciphertext, tag) = payload.split_at_mut(payload.len() - TAG_LEN);
     let cipher = cipher(password, &header[SALT_START..NONCE_START])?;
-    let nonce = XNonce::from_slice(&header[NONCE_START..]);
+    let nonce =
+        XNonce::try_from(&header[NONCE_START..]).map_err(|_| invalid("invalid nonce length"))?;
+    let tag = Tag::try_from(&*tag).map_err(|_| invalid("invalid authentication tag length"))?;
     cipher
-        .decrypt_in_place_detached(nonce, header, ciphertext, Tag::from_slice(tag))
+        .decrypt_inout_detached(&nonce, header, ciphertext.into(), &tag)
         .map_err(|_| invalid("authentication failed: wrong passphrase or damaged vault"))?;
     write_new(destination, &[ciphertext])
 }
