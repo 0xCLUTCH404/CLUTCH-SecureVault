@@ -115,6 +115,22 @@ mod tests {
     const PASSWORD: &[u8] = b"test passphrase";
 
     #[test]
+    fn decrypts_an_independently_generated_v1_fixture() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let source = directory.path().join("fixture.vault");
+        let destination = directory.path().join("plaintext");
+        // Synthetic fixture generated with Python cryptography (Argon2id)
+        // and PyNaCl (XChaCha20-Poly1305), using the documented v1 format.
+        fs::write(&source, include_bytes!("../tests/fixtures/v1.vault"))?;
+        decrypt_file(&source, &destination, b"fixture passphrase")?;
+        assert_eq!(
+            fs::read(destination)?,
+            b"SecureVault v1 interoperability fixture\n"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn round_trips_empty_text_and_binary_files() -> io::Result<()> {
         let directory = tempfile::tempdir()?;
         let source = directory.path().join("source");
