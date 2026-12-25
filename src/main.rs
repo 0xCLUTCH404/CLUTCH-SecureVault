@@ -13,13 +13,24 @@ const USAGE: &str = "Usage: clutch-securevault <encrypt|decrypt> <source> <desti
 
 fn check_destination(destination: &Path) -> io::Result<()> {
     match fs::symlink_metadata(destination) {
-        Ok(_) => Err(io::Error::new(
-            io::ErrorKind::AlreadyExists,
-            "destination already exists",
-        )),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error),
+        Ok(_) => {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "destination already exists",
+            ));
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
     }
+
+    let parent = vault::destination_directory(destination);
+    if !fs::metadata(parent)?.is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotADirectory,
+            "destination parent is not a directory",
+        ));
+    }
+    Ok(())
 }
 
 fn run() -> io::Result<ExitCode> {
@@ -95,6 +106,26 @@ mod tests {
         assert_eq!(
             check_destination(&destination).unwrap_err().kind(),
             io::ErrorKind::AlreadyExists
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn refuses_destinations_without_a_parent_directory() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let missing = directory.path().join("missing").join("output");
+        assert_eq!(
+            check_destination(&missing).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+
+        let file = directory.path().join("file");
+        fs::write(&file, b"keep")?;
+        assert!(check_destination(&file.join("output")).is_err());
+        assert_eq!(fs::read(file)?, b"keep");
+        assert_eq!(
+            vault::destination_directory(Path::new("output")),
+            Path::new(".")
         );
         Ok(())
     }
