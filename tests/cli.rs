@@ -51,3 +51,22 @@ fn oversized_input_reports_actual_size_and_limit() -> io::Result<()> {
     assert!(!destination.exists());
     Ok(())
 }
+
+#[test]
+fn truncated_vault_is_rejected_before_prompting() -> io::Result<()> {
+    let directory = tempfile::tempdir()?;
+    let source = directory.path().join("truncated.vault");
+    let destination = directory.path().join("output");
+    fs::write(&source, b"CLUTCHSV")?;
+    let output = Command::new(env!("CARGO_BIN_EXE_clutch-securevault"))
+        .arg("decrypt")
+        .arg(&source)
+        .arg(&destination)
+        .stdin(Stdio::null())
+        .output()?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr.contains("invalid or truncated vault"), "{stderr}");
+    assert!(!destination.exists());
+    Ok(())
+}

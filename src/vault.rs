@@ -58,7 +58,11 @@ fn checked_source_size(path: &Path, limit: usize) -> io::Result<usize> {
 
 pub(crate) fn check_source(path: &Path, encrypt: bool) -> io::Result<()> {
     let limit = if encrypt { MAX_FILE_LEN } else { MAX_VAULT_LEN };
-    checked_source_size(path, limit).map(|_| ())
+    let size = checked_source_size(path, limit)?;
+    if !encrypt && size < HEADER_LEN + TAG_LEN {
+        return Err(invalid("invalid or truncated vault"));
+    }
+    Ok(())
 }
 
 fn read_bounded(path: &Path, limit: usize) -> io::Result<Zeroizing<Vec<u8>>> {
