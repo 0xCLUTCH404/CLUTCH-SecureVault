@@ -54,6 +54,7 @@ fn run() -> io::Result<ExitCode> {
     let source = PathBuf::from(source);
     let destination = PathBuf::from(destination);
     check_destination(&destination)?;
+    vault::check_source(&source, encrypt)?;
     let password = Zeroizing::new(rpassword::prompt_password("Passphrase: ")?);
     if encrypt {
         let confirmation = Zeroizing::new(rpassword::prompt_password("Confirm passphrase: ")?);

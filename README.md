@@ -22,9 +22,8 @@ cargo run --locked -- decrypt document.vault recovered.txt
 Run these commands in an interactive terminal. Encryption prompts twice for the
 passphrase and both commands leave the source file in place. The destination
 must be a new path in an existing directory you control. The CLI checks for an
-occupied destination or an invalid parent directory before the passphrase prompt.
-The plaintext limit is
-64 MiB. Keep a backup and use a strong, unique passphrase.
+occupied destination, an invalid parent directory, or a missing, non-regular
+or oversized source before the passphrase prompt. The plaintext limit is 64 MiB. Keep a backup and use a strong, unique passphrase.
 
 ## Development
 
