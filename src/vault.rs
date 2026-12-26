@@ -41,8 +41,17 @@ fn cipher(password: &[u8], salt: &[u8]) -> io::Result<XChaCha20Poly1305> {
 
 fn checked_source_size(path: &Path, limit: usize) -> io::Result<usize> {
     let metadata = fs::metadata(path)?;
-    if !metadata.is_file() || metadata.len() > limit as u64 {
-        return Err(invalid("expected a regular file within the size limit"));
+    if !metadata.is_file() {
+        return Err(invalid("expected a regular file"));
+    }
+    if metadata.len() > limit as u64 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "source is {} bytes, exceeding the limit of {limit} bytes",
+                metadata.len()
+            ),
+        ));
     }
     Ok(metadata.len() as usize)
 }
