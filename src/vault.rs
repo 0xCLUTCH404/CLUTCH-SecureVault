@@ -39,13 +39,23 @@ fn cipher(password: &[u8], salt: &[u8]) -> io::Result<XChaCha20Poly1305> {
     Ok(XChaCha20Poly1305::new((&*key).into()))
 }
 
-fn read_bounded(path: &Path, limit: usize) -> io::Result<Zeroizing<Vec<u8>>> {
+fn checked_source_size(path: &Path, limit: usize) -> io::Result<usize> {
     let metadata = fs::metadata(path)?;
     if !metadata.is_file() || metadata.len() > limit as u64 {
         return Err(invalid("expected a regular file within the size limit"));
     }
+    Ok(metadata.len() as usize)
+}
+
+pub(crate) fn check_source(path: &Path, encrypt: bool) -> io::Result<()> {
+    let limit = if encrypt { MAX_FILE_LEN } else { MAX_VAULT_LEN };
+    checked_source_size(path, limit).map(|_| ())
+}
+
+fn read_bounded(path: &Path, limit: usize) -> io::Result<Zeroizing<Vec<u8>>> {
+    let size = checked_source_size(path, limit)?;
     let mut file = File::open(path)?;
-    let mut data = Zeroizing::new(vec![0; metadata.len() as usize]);
+    let mut data = Zeroizing::new(vec![0; size]);
     file.read_exact(&mut data)?;
     if file.read(&mut [0])? != 0 {
         return Err(invalid("source file grew while reading"));
