@@ -24,3 +24,30 @@ fn rejects_missing_and_directory_sources_before_prompting() -> io::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn oversized_input_reports_actual_size_and_limit() -> io::Result<()> {
+    let directory = tempfile::tempdir()?;
+    let source = directory.path().join("large");
+    let destination = directory.path().join("output");
+    let limit = 64 * 1024 * 1024;
+    fs::File::create(&source)?.set_len(limit + 1)?;
+    let output = Command::new(env!("CARGO_BIN_EXE_clutch-securevault"))
+        .arg("encrypt")
+        .arg(&source)
+        .arg(&destination)
+        .stdin(Stdio::null())
+        .output()?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr.contains(&format!("source is {} bytes", limit + 1)),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("limit of {limit} bytes")),
+        "{stderr}"
+    );
+    assert!(!destination.exists());
+    Ok(())
+}
