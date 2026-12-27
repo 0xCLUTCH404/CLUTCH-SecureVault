@@ -4,12 +4,34 @@ use std::{
     env,
     ffi::OsString,
     fs, io,
+    io::{BufRead, Read},
     path::{Path, PathBuf},
     process::ExitCode,
 };
 use zeroize::Zeroizing;
 
-const USAGE: &str = "Usage: clutch-securevault <encrypt|decrypt> <source> <destination>";
+const USAGE: &str =
+    "Usage: clutch-securevault [--passphrase-stdin] <encrypt|decrypt> <source> <destination>";
+
+// The desktop client sends UTF-8 passphrases via an anonymous pipe, never argv.
+fn read_pipe_password(reader: &mut impl BufRead) -> io::Result<Zeroizing<Vec<u8>>> {
+    let mut password = Zeroizing::new(Vec::new());
+    (&mut *reader).take(4098).read_until(b'\n', &mut password)?;
+    if password.last() != Some(&b'\n') || password.len() > 4097 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "expected one LF-terminated passphrase of at most 4096 bytes",
+        ));
+    }
+    password.pop();
+    if password.is_empty() || std::str::from_utf8(&password).is_err() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "expected a nonempty UTF-8 passphrase",
+        ));
+    }
+    Ok(password)
+}
 
 fn check_destination(destination: &Path) -> io::Result<()> {
     match fs::symlink_metadata(destination) {
@@ -34,7 +56,11 @@ fn check_destination(destination: &Path) -> io::Result<()> {
 }
 
 fn run() -> io::Result<ExitCode> {
-    let args: Vec<OsString> = env::args_os().skip(1).collect();
+    let mut args: Vec<OsString> = env::args_os().skip(1).collect();
+    let pipe = args.first().is_some_and(|arg| arg == "--passphrase-stdin");
+    if pipe {
+        args.remove(0);
+    }
     if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h") {
         println!("{USAGE}");
         return Ok(ExitCode::SUCCESS);
@@ -55,15 +81,24 @@ fn run() -> io::Result<ExitCode> {
     let destination = PathBuf::from(destination);
     check_destination(&destination)?;
     vault::check_source(&source, encrypt)?;
-    let password = Zeroizing::new(rpassword::prompt_password("Passphrase: ")?);
+    let stdin = io::stdin();
+    let mut reader = if pipe { Some(stdin.lock()) } else { None };
+    let mut get_password = |prompt: &str| {
+        if let Some(reader) = reader.as_mut() {
+            read_pipe_password(reader)
+        } else {
+            rpassword::prompt_password(prompt).map(|password| Zeroizing::new(password.into_bytes()))
+        }
+    };
+    let password = get_password("Passphrase: ")?;
     if encrypt {
-        let confirmation = Zeroizing::new(rpassword::prompt_password("Confirm passphrase: ")?);
+        let confirmation = get_password("Confirm passphrase: ")?;
         if *password != *confirmation {
             return Err(io::Error::other("passphrases do not match"));
         }
-        vault::encrypt_file(&source, &destination, password.as_bytes())?;
+        vault::encrypt_file(&source, &destination, &password)?;
     } else {
-        vault::decrypt_file(&source, &destination, password.as_bytes())?;
+        vault::decrypt_file(&source, &destination, &password)?;
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -81,6 +116,16 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pipe_password_is_bounded_and_requires_complete_lines() {
+        let mut reader = io::Cursor::new(b"first\nsecond\n");
+        assert_eq!(&*read_pipe_password(&mut reader).unwrap(), b"first");
+        assert_eq!(&*read_pipe_password(&mut reader).unwrap(), b"second");
+        assert!(read_pipe_password(&mut reader).is_err());
+        assert!(read_pipe_password(&mut io::Cursor::new(b"\n")).is_err());
+        assert!(read_pipe_password(&mut io::Cursor::new(vec![b'x'; 4098])).is_err());
+    }
 
     #[test]
     fn refuses_existing_destinations_and_accepts_a_new_path() -> io::Result<()> {
