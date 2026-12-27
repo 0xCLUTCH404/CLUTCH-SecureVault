@@ -57,3 +57,5 @@ real secrets. See [DESIGN.md](DESIGN.md) for the file format and threat model.
 ## Windows Desktop Preview
 
 ![CLUTCH-SecureVault Windows interface](docs/screenshots/CLUTCH-SecureVault.webp)
+
+*Preview with CLUTCH logo added to the original screenshot; updated runtime capture pending.*
