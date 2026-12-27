@@ -10,7 +10,8 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-const USAGE: &str = "Usage: clutch-securevault [--passphrase-stdin] <encrypt|decrypt> <source> <destination>";
+const USAGE: &str =
+    "Usage: clutch-securevault [--passphrase-stdin] <encrypt|decrypt> <source> <destination>";
 
 // The desktop client sends UTF-8 passphrases via an anonymous pipe, never argv.
 fn read_pipe_password(reader: &mut impl BufRead) -> io::Result<Zeroizing<Vec<u8>>> {
@@ -86,8 +87,7 @@ fn run() -> io::Result<ExitCode> {
         if let Some(reader) = reader.as_mut() {
             read_pipe_password(reader)
         } else {
-            rpassword::prompt_password(prompt)
-                .map(|password| Zeroizing::new(password.into_bytes()))
+            rpassword::prompt_password(prompt).map(|password| Zeroizing::new(password.into_bytes()))
         }
     };
     let password = get_password("Passphrase: ")?;
