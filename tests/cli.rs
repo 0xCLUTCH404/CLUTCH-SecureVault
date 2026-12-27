@@ -70,3 +70,32 @@ fn truncated_vault_is_rejected_before_prompting() -> io::Result<()> {
     assert!(!destination.exists());
     Ok(())
 }
+
+#[test]
+fn rejects_wrong_magic_and_unsupported_version_before_prompting() -> io::Result<()> {
+    let directory = tempfile::tempdir()?;
+    let source = directory.path().join("invalid.vault");
+    let destination = directory.path().join("output");
+    // Minimal format length: magic + version + salt + nonce + authentication tag.
+    let mut vault = [0u8; 8 + 1 + 16 + 24 + 16];
+    vault[..8].copy_from_slice(b"CLUTCHSV");
+    for (magic, version, expected) in [
+        (b"NOTVAULT", 1, "invalid or truncated vault"),
+        (b"CLUTCHSV", 2, "unsupported vault version"),
+    ] {
+        vault[..8].copy_from_slice(magic);
+        vault[8] = version;
+        fs::write(&source, vault)?;
+        let output = Command::new(env!("CARGO_BIN_EXE_clutch-securevault"))
+            .arg("decrypt")
+            .arg(&source)
+            .arg(&destination)
+            .stdin(Stdio::null())
+            .output()?;
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1));
+        assert!(stderr.contains(expected), "{stderr}");
+        assert!(!destination.exists());
+    }
+    Ok(())
+}

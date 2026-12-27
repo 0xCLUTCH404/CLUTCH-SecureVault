@@ -56,11 +56,26 @@ fn checked_source_size(path: &Path, limit: usize) -> io::Result<usize> {
     Ok(metadata.len() as usize)
 }
 
+fn validate_header_prefix(prefix: &[u8]) -> io::Result<()> {
+    if prefix.len() < SALT_START || !prefix.starts_with(MAGIC) {
+        return Err(invalid("invalid or truncated vault"));
+    }
+    if prefix[MAGIC.len()] != VERSION {
+        return Err(invalid("unsupported vault version"));
+    }
+    Ok(())
+}
+
 pub(crate) fn check_source(path: &Path, encrypt: bool) -> io::Result<()> {
     let limit = if encrypt { MAX_FILE_LEN } else { MAX_VAULT_LEN };
     let size = checked_source_size(path, limit)?;
-    if !encrypt && size < HEADER_LEN + TAG_LEN {
-        return Err(invalid("invalid or truncated vault"));
+    if !encrypt {
+        if size < HEADER_LEN + TAG_LEN {
+            return Err(invalid("invalid or truncated vault"));
+        }
+        let mut prefix = [0; SALT_START];
+        File::open(path)?.read_exact(&mut prefix)?;
+        validate_header_prefix(&prefix)?;
     }
     Ok(())
 }
@@ -113,12 +128,10 @@ pub fn encrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::R
 
 pub fn decrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::Result<()> {
     let mut contents = read_bounded(source, MAX_VAULT_LEN)?;
-    if contents.len() < HEADER_LEN + TAG_LEN || !contents.starts_with(MAGIC) {
+    if contents.len() < HEADER_LEN + TAG_LEN {
         return Err(invalid("invalid or truncated vault"));
     }
-    if contents[MAGIC.len()] != VERSION {
-        return Err(invalid("unsupported vault version"));
-    }
+    validate_header_prefix(&contents[..SALT_START])?;
     let (header, payload) = contents.split_at_mut(HEADER_LEN);
     let (ciphertext, tag) = payload.split_at_mut(payload.len() - TAG_LEN);
     let cipher = cipher(password, &header[SALT_START..NONCE_START])?;
