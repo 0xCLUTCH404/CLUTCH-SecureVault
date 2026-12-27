@@ -1,5 +1,11 @@
 # CLUTCH-SecureVault
 
+## Windows desktop preview
+
+Use disposable files only. Build the unchanged cryptographic engine with `cargo build --release --locked` and double-click `Launch-Windows.cmd` (Python 3.10+ and Tk required). The desktop interface sends the passphrase to the bundled executable over stdin, never through command arguments or environment variables. The new `--passphrase-stdin` mode expects one LF-terminated UTF-8 passphrase (two matching lines for encryption), up to 4096 bytes each. Do not put real passphrases in shell commands or scripts. Python/Tk cannot guarantee all copies of a passphrase are wiped from memory. Independent review remains required.
+
+`Build-Windows.cmd` packages the Python UI and Rust backend into a Windows executable. Check [Windows Actions](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/actions/workflows/desktop-windows.yml) for build status and artifacts.
+
 ### 🇬🇧 English · From a file to a vault and back
 
 **Original file → passphrase → encrypted file → verified decryption**
