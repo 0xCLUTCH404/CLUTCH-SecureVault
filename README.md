@@ -52,3 +52,8 @@ real secrets. See [DESIGN.md](DESIGN.md) for the file format and threat model.
 - [Architecture](ARCHITECTURE.md) · [Technical guide](docs/technical-guide.md)
 - [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 - [CI runs](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/actions)
+
+
+## Windows Desktop Preview
+
+![CLUTCH-SecureVault Windows interface](docs/screenshots/CLUTCH-SecureVault.webp)
