@@ -220,6 +220,45 @@ mod tests {
     }
 
     #[test]
+    fn rejects_trailing_bytes_in_v1_fixture_without_creating_output() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let source = directory.path().join("appended.vault");
+        let destination = directory.path().join("plaintext");
+        let mut fixture = include_bytes!("../tests/fixtures/v1.vault").to_vec();
+        fixture.push(0);
+        fs::write(&source, &fixture)?;
+
+        let error = decrypt_file(&source, &destination, b"fixture passphrase").unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("authentication failed"));
+        assert!(!destination.exists());
+        assert_eq!(fs::read(&source)?, fixture);
+        assert_eq!(fs::read_dir(directory.path())?.count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn source_preflight_enforces_exact_size_boundaries() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let plaintext = directory.path().join("plain");
+        let vault = directory.path().join("vault");
+        let plain_file = File::create(&plaintext)?;
+        plain_file.set_len(MAX_FILE_LEN as u64)?;
+        assert!(check_source(&plaintext, true).is_ok());
+        plain_file.set_len((MAX_FILE_LEN + 1) as u64)?;
+        assert!(check_source(&plaintext, true).is_err());
+
+        let mut vault_file = File::create(&vault)?;
+        vault_file.write_all(include_bytes!("../tests/fixtures/v1.vault"))?;
+        vault_file.set_len(MAX_VAULT_LEN as u64)?;
+        // Preflight checks only the length, magic and version; not authentication.
+        assert!(check_source(&vault, false).is_ok());
+        vault_file.set_len((MAX_VAULT_LEN + 1) as u64)?;
+        assert!(check_source(&vault, false).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn uses_fresh_randomness_and_refuses_to_overwrite() -> io::Result<()> {
         let directory = tempfile::tempdir()?;
         let source = directory.path().join("source");
