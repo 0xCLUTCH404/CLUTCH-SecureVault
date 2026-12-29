@@ -17,7 +17,10 @@ lanes, and a 32-byte output. These parameters follow the
 Passphrases are encoded as UTF-8. Changing the parameters requires a new
 format version. Unknown versions fail before key derivation.
 
-The CLI reads passphrases from the terminal with echo disabled. Decryption
+The CLI reads passphrases from the terminal with echo disabled. The desktop
+client uses a separate LF-terminated UTF-8 passphrase protocol over stdin,
+limited to 4096 bytes per line; it never includes passphrases in arguments.
+Encryption requires a second matching line. Decryption
 authenticates the ciphertext before creating the output. The CLI writes to a
 temporary file in the destination directory and publishes it only when the
 write succeeds and the destination is absent. Use a directory with access
@@ -30,6 +33,8 @@ source file or copies maintained by the operating system.
 - Wrong password, modified header, ciphertext and truncated inputs fail without plaintext output.
 - Repeated encryption produces different ciphertext.
 - Existing output files remain untouched.
+- Desktop stdin protocol handles Unicode and exact byte limits, rejects invalid UTF-8,
+  incomplete lines, mismatched confirmation and incorrect passphrases without output.
 - Dependency audit and independent review before real secret storage.
 
 The application is a development preview pending independent review.

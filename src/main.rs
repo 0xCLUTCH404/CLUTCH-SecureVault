@@ -128,6 +128,31 @@ mod tests {
     }
 
     #[test]
+    fn pipe_password_enforces_utf8_and_the_exact_byte_limit() {
+        let mut maximum = vec![b'x'; 4096];
+        maximum.push(b'\n');
+        assert_eq!(
+            read_pipe_password(&mut io::Cursor::new(maximum))
+                .unwrap()
+                .len(),
+            4096
+        );
+
+        let mut excessive = vec![b'x'; 4097];
+        excessive.push(b'\n');
+        assert!(read_pipe_password(&mut io::Cursor::new(excessive)).is_err());
+        assert!(read_pipe_password(&mut io::Cursor::new(b"\xff\n")).is_err());
+        assert!(read_pipe_password(&mut io::Cursor::new(b"unterminated")).is_err());
+
+        let unicode = "phrase de test 🦊";
+        let line = format!("{unicode}\n");
+        assert_eq!(
+            &*read_pipe_password(&mut io::Cursor::new(line.as_bytes())).unwrap(),
+            unicode.as_bytes()
+        );
+    }
+
+    #[test]
     fn refuses_existing_destinations_and_accepts_a_new_path() -> io::Result<()> {
         let directory = tempfile::tempdir()?;
         let existing = directory.path().join("existing");

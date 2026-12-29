@@ -1,4 +1,9 @@
-use std::{fs, io, process::Command, process::Stdio};
+use std::{
+    fs,
+    io::{self, Write},
+    path::Path,
+    process::{Command, Output, Stdio},
+};
 
 #[test]
 fn rejects_missing_and_directory_sources_before_prompting() -> io::Result<()> {
@@ -97,5 +102,68 @@ fn rejects_wrong_magic_and_unsupported_version_before_prompting() -> io::Result<
         assert!(stderr.contains(expected), "{stderr}");
         assert!(!destination.exists());
     }
+    Ok(())
+}
+
+fn run_with_pipe(
+    action: &str,
+    source: &Path,
+    destination: &Path,
+    input: &[u8],
+) -> io::Result<Output> {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_clutch-securevault"))
+        .arg("--passphrase-stdin")
+        .arg(action)
+        .arg(source)
+        .arg(destination)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    child
+        .stdin
+        .take()
+        .ok_or_else(|| io::Error::other("missing child stdin"))?
+        .write_all(input)?;
+    child.wait_with_output()
+}
+
+#[test]
+fn desktop_pipe_roundtrip_rejects_mismatch_and_wrong_passphrase() -> io::Result<()> {
+    let directory = tempfile::tempdir()?;
+    let source = directory.path().join("source");
+    let encrypted = directory.path().join("encrypted.vault");
+    let restored = directory.path().join("restored");
+    let original = b"synthetic binary: \x00\xff";
+    let passphrase = "phrase de test 🦊";
+    fs::write(&source, original)?;
+
+    let mismatch = format!("{passphrase}\na different phrase\n");
+    let output = run_with_pipe("encrypt", &source, &encrypted, mismatch.as_bytes())?;
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("passphrases do not match"));
+    assert!(!stderr.contains(passphrase));
+    assert!(!encrypted.exists());
+
+    let confirmed = format!("{passphrase}\n{passphrase}\n");
+    let output = run_with_pipe("encrypt", &source, &encrypted, confirmed.as_bytes())?;
+    assert!(output.status.success(), "{:?}", output.stderr);
+    assert!(output.stdout.is_empty());
+    assert!(output.stderr.is_empty());
+    assert!(encrypted.exists());
+
+    let output = run_with_pipe("decrypt", &encrypted, &restored, b"wrong phrase\n")?;
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("authentication failed"));
+    assert!(!restored.exists());
+
+    let line = format!("{passphrase}\n");
+    let output = run_with_pipe("decrypt", &encrypted, &restored, line.as_bytes())?;
+    assert!(output.status.success(), "{:?}", output.stderr);
+    assert!(output.stdout.is_empty());
+    assert!(output.stderr.is_empty());
+    assert_eq!(fs::read(&restored)?, original);
+    assert_eq!(fs::read(&source)?, original);
     Ok(())
 }
