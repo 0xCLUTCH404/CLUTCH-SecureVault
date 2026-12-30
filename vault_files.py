@@ -44,15 +44,25 @@ def stable_reader(value, limit, minimum=1):
     if not _regular(before) or not minimum <= before.st_size <= limit:
         raise ValueError("Expected a regular, non-link file within size limits")
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    fd = os.open(path, flags)
+    if os.name == "nt":
+        from windows_file import open_readonly
+        fd = open_readonly(path)
+    else:
+        fd = os.open(path, flags)
     with os.fdopen(fd, "rb") as stream:
         opened = os.fstat(stream.fileno())
-        if not _regular(opened) or _signature(opened) != _signature(before):
+        # On Windows path-stat and descriptor-stat may represent identity
+        # differently. The native handle blocks writes/deletion and reparse points.
+        locked = path.lstat()
+        if (not _regular(opened) or not _regular(locked)
+                or _signature(before) != _signature(locked)
+                or opened.st_size != locked.st_size
+                or (os.name != "nt" and _signature(opened) != _signature(before))):
             raise ValueError("Input changed before reading")
         yield stream, opened.st_size
         ended = os.fstat(stream.fileno())
         current = path.lstat()
-        if not _regular(current) or _signature(opened) != _signature(ended) or _signature(opened) != _signature(current):
+        if not _regular(current) or _signature(opened) != _signature(ended) or _signature(before) != _signature(current):
             raise ValueError("Input changed during reading")
 
 
