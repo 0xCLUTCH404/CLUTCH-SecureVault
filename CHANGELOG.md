@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Studio development preview
+
+- Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch and create a verified no-overwrite ciphertext backup.
+- Added regression checks and an operator guide.
+
 ## Unreleased
 
 - Cover authenticated rejection of trailing bytes and exact plaintext/vault size limits with regression tests.

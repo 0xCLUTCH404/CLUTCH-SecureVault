@@ -149,6 +149,11 @@ class App:
 
 
 if __name__ == "__main__":
+    from studio_core import operations
+    from studio_ui import Studio
     root = tk.Tk()
-    App(root)
+    if "--classic" in sys.argv:
+        App(root)
+    else:
+        Studio(root, PROJECT, CLUTCH_BRAND_DATA, operations(execute), App)
     root.mainloop()

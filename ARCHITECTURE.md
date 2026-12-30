@@ -15,3 +15,9 @@ Experimental, not independently audited. Do not use for real secrets. Offline pa
 Use a disposable file and a new output path. `cargo test --locked` covers round trips, authentication and output behavior. Changing the header or KDF parameters requires format/version review.
 
 See [technical guide](docs/technical-guide.md) and [security policy](SECURITY.md).
+
+## Studio workspace (development preview)
+
+Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch and create a verified no-overwrite ciphertext backup.
+
+The UI in studio_ui.py consumes Operation/Field/Report contracts in studio_common.py. Module-specific analysis is in studio_core.py; desktop.py preserves the original engine and classic view. Workers return structured results, without executing shell commands.
