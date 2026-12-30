@@ -11,3 +11,9 @@ Experimental, not independently audited. Do not use for real secrets. Offline pa
 For suspected vulnerabilities, prefer the repository's [Security tab](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/security) if private vulnerability reporting is enabled. Otherwise contact [the maintainer](https://github.com/0xCLUTCH404) privately through a method you already have permission to use; do not post exploit details, credentials or personal data in a public issue. Include affected revision, impact, a minimal sanitized reproduction and suggested mitigation. Wait for coordination before public disclosure.
 
 Only test systems and data you own or have explicit permission to assess.
+
+## Studio preview boundaries
+
+Existing file-format and 64 MiB bounds remain. Backups need hard-link support for no-overwrite publication. No key manager, hardware security, streaming, or independent audit; disposable data only.
+
+Review exports and use authorized data only. This preview has not undergone independent security assessment.

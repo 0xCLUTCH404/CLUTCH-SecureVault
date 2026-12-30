@@ -1,5 +1,14 @@
 # CLUTCH-SecureVault
 
+## CLUTCH Studio — development preview
+
+**Encrypted file operations workspace.** Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch and create a verified no-overwrite ciphertext backup.
+
+Build the Rust backend, create a disposable text file, encrypt with a unique test passphrase, verify, then use encrypted backup in a separate trusted directory.
+
+See [Studio operator guide](docs/STUDIO.md) for workflow, limitations and verification. This is an experimental local workspace, not a production security product.
+Launch with `python desktop.py`; the original interface is available with `python desktop.py --classic` and the CLI is unchanged.
+
 ## Windows desktop preview
 
 Use disposable files only. Build the unchanged cryptographic engine with `cargo build --release --locked` and double-click `Launch-Windows.cmd` (Python 3.10+ and Tk required). The desktop interface sends the passphrase to the bundled executable over stdin, never through command arguments or environment variables. The new `--passphrase-stdin` mode expects one LF-terminated UTF-8 passphrase (two matching lines for encryption), up to 4096 bytes each. Do not put real passphrases in shell commands or scripts. Python/Tk cannot guarantee all copies of a passphrase are wiped from memory. Independent review remains required.
