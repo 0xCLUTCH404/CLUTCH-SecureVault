@@ -2,9 +2,11 @@
 
 ## CLUTCH Studio — development preview
 
-**Encrypted file operations workspace.** Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch and create a verified no-overwrite ciphertext backup.
+**Encrypted file operations workspace.** Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch, create a verified no-overwrite ciphertext backup, and use authenticated recovery baselines to check backup readiness.
 
 Build the Rust backend, create a disposable text file, encrypt with a unique test passphrase, verify, then use encrypted backup in a separate trusted directory.
+
+**Recovery workflow:** create an authenticated recovery baseline from a selected set of vaults (one passphrase), export its JSON reference, then compare a dedicated backup folder against it. Results distinguish missing, modified, unexpected, ambiguous and unreadable files from password authentication failures. A matching SHA-256 plus successful authentication is not a plaintext restore test; verify real restores separately using disposable data.
 
 See [Studio operator guide](docs/STUDIO.md) for workflow, limitations and verification. This is an experimental local workspace, not a production security product.
 Launch with `python desktop.py`; the original interface is available with `python desktop.py --classic` and the CLI is unchanged.
