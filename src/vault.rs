@@ -152,7 +152,10 @@ pub fn verify_file(source: &Path, password: &[u8]) -> io::Result<()> {
 
 pub fn decrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::Result<()> {
     let verified = authenticate(source, password)?;
-    write_new(destination, &[&verified[HEADER_LEN..verified.len() - TAG_LEN]])
+    write_new(
+        destination,
+        &[&verified[HEADER_LEN..verified.len() - TAG_LEN]],
+    )
 }
 
 #[cfg(test)]
