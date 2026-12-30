@@ -23,10 +23,11 @@ Chiffre un fichier avec une phrase secrète, puis récupère-le dans un autre fi
 ```sh
 cargo run --locked -- encrypt document.txt document.vault
 cargo run --locked -- decrypt document.vault recovered.txt
+cargo run --locked -- verify document.vault
 ```
 
 Run these commands in an interactive terminal. Encryption prompts twice for the
-passphrase and both commands leave the source file in place. The destination
+passphrase and all commands leave the source file in place. The verify command (also available in the desktop UI) authenticates the complete vault using the passphrase without writing plaintext or requiring a destination. Plaintext is temporarily handled in a zeroized process buffer; verification does not imply a security audit. The destination
 must be a new path in an existing directory you control. The CLI checks for an
 occupied destination, an invalid parent directory, or a missing, non-regular
 or oversized source before the passphrase prompt. Decryption also rejects

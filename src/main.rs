@@ -11,7 +11,7 @@ use std::{
 use zeroize::Zeroizing;
 
 const USAGE: &str =
-    "Usage: clutch-securevault [--passphrase-stdin] <encrypt|decrypt> <source> <destination>";
+    "Usage: clutch-securevault [--passphrase-stdin] <encrypt|decrypt> <source> <destination>\n       clutch-securevault [--passphrase-stdin] verify <source>";
 
 // The desktop client sends UTF-8 passphrases via an anonymous pipe, never argv.
 fn read_pipe_password(reader: &mut impl BufRead) -> io::Result<Zeroizing<Vec<u8>>> {
@@ -65,21 +65,21 @@ fn run() -> io::Result<ExitCode> {
         println!("{USAGE}");
         return Ok(ExitCode::SUCCESS);
     }
-    let [action, source, destination] = args.as_slice() else {
-        eprintln!("{USAGE}");
-        return Ok(ExitCode::from(2));
-    };
-    let encrypt = match action.to_str() {
-        Some("encrypt") => true,
-        Some("decrypt") => false,
+    let (action, source, destination) = match args.as_slice() {
+        [action, source] if action == "verify" => (action, source, None),
+        [action, source, destination] if action == "encrypt" || action == "decrypt" => {
+            (action, source, Some(PathBuf::from(destination)))
+        }
         _ => {
             eprintln!("{USAGE}");
             return Ok(ExitCode::from(2));
         }
     };
+    let encrypt = action == "encrypt";
     let source = PathBuf::from(source);
-    let destination = PathBuf::from(destination);
-    check_destination(&destination)?;
+    if let Some(destination) = destination.as_deref() {
+        check_destination(destination)?;
+    }
     vault::check_source(&source, encrypt)?;
     let stdin = io::stdin();
     let mut reader = if pipe { Some(stdin.lock()) } else { None };
@@ -96,9 +96,15 @@ fn run() -> io::Result<ExitCode> {
         if *password != *confirmation {
             return Err(io::Error::other("passphrases do not match"));
         }
-        vault::encrypt_file(&source, &destination, &password)?;
-    } else {
-        vault::decrypt_file(&source, &destination, &password)?;
+    }
+    match (encrypt, destination.as_deref()) {
+        (true, Some(destination)) => vault::encrypt_file(&source, destination, &password)?,
+        (false, Some(destination)) => vault::decrypt_file(&source, destination, &password)?,
+        (false, None) => {
+            vault::verify_file(&source, &password)?;
+            println!("Vault authentication succeeded. No output written.");
+        }
+        (true, None) => return Err(io::Error::other("missing encryption destination")),
     }
     Ok(ExitCode::SUCCESS)
 }

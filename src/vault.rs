@@ -126,7 +126,7 @@ pub fn encrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::R
     write_new(destination, &[&header, &contents, &tag])
 }
 
-pub fn decrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::Result<()> {
+fn authenticate(source: &Path, password: &[u8]) -> io::Result<Zeroizing<Vec<u8>>> {
     let mut contents = read_bounded(source, MAX_VAULT_LEN)?;
     if contents.len() < HEADER_LEN + TAG_LEN {
         return Err(invalid("invalid or truncated vault"));
@@ -141,7 +141,21 @@ pub fn decrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::R
     cipher
         .decrypt_inout_detached(&nonce, header, ciphertext.into(), &tag)
         .map_err(|_| invalid("authentication failed: wrong passphrase or damaged vault"))?;
-    write_new(destination, &[ciphertext])
+    Ok(contents)
+}
+
+/// Authenticate a complete vault without creating a plaintext file.
+pub fn verify_file(source: &Path, password: &[u8]) -> io::Result<()> {
+    // The verified buffer is zeroized when dropped; no output path is opened.
+    authenticate(source, password).map(|_| ())
+}
+
+pub fn decrypt_file(source: &Path, destination: &Path, password: &[u8]) -> io::Result<()> {
+    let verified = authenticate(source, password)?;
+    write_new(
+        destination,
+        &[&verified[HEADER_LEN..verified.len() - TAG_LEN]],
+    )
 }
 
 #[cfg(test)]
@@ -163,6 +177,25 @@ mod tests {
             fs::read(destination)?,
             b"SecureVault v1 interoperability fixture\n"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn verify_authenticates_without_creating_any_output() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let source = directory.path().join("vault");
+        let fixture = include_bytes!("../tests/fixtures/v1.vault");
+        fs::write(&source, fixture)?;
+        verify_file(&source, b"fixture passphrase")?;
+        assert!(verify_file(&source, b"incorrect").is_err());
+        assert_eq!(fs::read(&source)?, fixture);
+        let mut tampered = fixture.to_vec();
+        let last = tampered.len() - 1;
+        tampered[last] ^= 1;
+        fs::write(&source, &tampered)?;
+        assert!(verify_file(&source, b"fixture passphrase").is_err());
+        assert_eq!(fs::read(&source)?, tampered);
+        assert_eq!(fs::read_dir(directory.path())?.count(), 1);
         Ok(())
     }
 

@@ -21,7 +21,7 @@ def backend_path():
 
 
 def execute(action, source, destination, password, confirmation=""):
-    if action not in ("encrypt", "decrypt"):
+    if action not in ("encrypt", "decrypt", "verify"):
         raise ValueError("Invalid operation")
     if not password or "\n" in password or "\r" in password or len(password.encode("utf-8")) > 4096:
         raise ValueError("Enter a nonempty single-line passphrase of at most 4096 UTF-8 bytes.")
@@ -30,19 +30,24 @@ def execute(action, source, destination, password, confirmation=""):
     binary = backend_path()
     if not binary.is_file():
         raise FileNotFoundError("Build the Rust backend using cargo build --release --locked first.")
-    if not source or not destination:
+    if not source or (action != "verify" and not destination):
         raise ValueError("Select source and destination.")
     source = Path(source).absolute()
-    destination = Path(destination).absolute()
-    if not source.is_file() or destination.exists() or not destination.parent.is_dir():
-        raise ValueError("Select an existing file and a new destination in an existing directory.")
+    if not source.is_file():
+        raise ValueError("Select an existing source file.")
+    command = [str(binary), "--passphrase-stdin", action, str(source)]
+    if action != "verify":
+        destination = Path(destination).absolute()
+        if destination.exists() or not destination.parent.is_dir():
+            raise ValueError("Select a new destination in an existing directory.")
+        command.append(str(destination))
     payload = bytearray(password.encode("utf-8") + b"\n")
     if action == "encrypt":
         payload.extend(confirmation.encode("utf-8") + b"\n")
     try:
         # Fixed, absolute trusted binary; no shell and no passphrase in argv or environment.
         result = subprocess.run(
-            [str(binary), "--passphrase-stdin", action, str(source), str(destination)],
+            command,
             input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
@@ -84,9 +89,9 @@ class App:
         self.action = tk.StringVar(value="encrypt")
         self.source, self.destination, self.password, self.confirm = (tk.StringVar() for _ in range(4))
         ttk.Label(form, text="Operation").grid(row=0, column=0, sticky="w")
-        ttk.Combobox(form, values=["encrypt", "decrypt"], textvariable=self.action, state="readonly").grid(row=0, column=1, sticky="ew", pady=5)
+        ttk.Combobox(form, values=["encrypt", "decrypt", "verify"], textvariable=self.action, state="readonly").grid(row=0, column=1, sticky="ew", pady=5)
         for i, (label, var, mode) in enumerate([
-            ("Source file", self.source, "source"), ("New destination", self.destination, "destination"),
+            ("Source file", self.source, "source"), ("New destination (not used for verify)", self.destination, "destination"),
             ("Passphrase", self.password, "secret"), ("Confirm (encryption only)", self.confirm, "secret")
         ], start=1):
             ttk.Label(form, text=label).grid(row=i, column=0, sticky="w", padx=(0, 12))
@@ -117,19 +122,23 @@ class App:
 
     def worker(self, *args):
         try:
-            self.events.put(execute(*args))
+            code, error = execute(*args)
+            self.events.put((code, error, args[0]))
         except (ValueError, OSError) as exc:
-            self.events.put((1, str(exc)))
+            self.events.put((1, str(exc), args[0]))
 
     def poll(self):
         try:
-            code, error = self.events.get_nowait()
+            code, error, action = self.events.get_nowait()
         except queue.Empty:
             pass
         else:
             self.busy = False
             self.button.configure(state="normal")
-            self.status.set("Completed. Source retained." if code == 0 else "Operation failed: " + error)
+            if code == 0:
+                self.status.set("Vault authenticated. No output written." if action == "verify" else "Completed. Source retained.")
+            else:
+                self.status.set("Operation failed: " + error)
         self.root.after(100, self.poll)
 
     def close(self):
