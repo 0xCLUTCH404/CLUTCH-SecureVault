@@ -21,3 +21,7 @@ See [technical guide](docs/technical-guide.md) and [security policy](SECURITY.md
 Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch and create a verified no-overwrite ciphertext backup.
 
 The UI in studio_ui.py consumes Operation/Field/Report contracts in studio_common.py. Module-specific analysis is in studio_core.py; desktop.py preserves the original engine and classic view. Workers return structured results, without executing shell commands.
+
+## Recovery verification boundary
+
+`vault_files.py` owns stable bounded ciphertext capture, SHA-256, staging and exclusive publication. `recovery.py` validates the portable baseline schema and maps expected names to enumerated direct directory entries; it never constructs paths from manifest names. The Rust executable remains the sole production password-authentication and encryption authority. Every expected file is authenticated from a private captured copy. Report matching and authenticating are independent signals. No storage format or KDF parameters change. See [operator guide](docs/STUDIO.md) for limits and residual filesystem and baseline trust assumptions.

@@ -23,3 +23,15 @@ jobs:
       - run: rustup toolchain install stable --profile minimal
       - run: cargo +stable install cargo-audit --version 0.23.0 --locked
       - run: cargo +stable audit
+  recovery-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --release --locked
+      - run: python -m unittest test_recovery test_recovery_integration test_studio test_studio_common -v
