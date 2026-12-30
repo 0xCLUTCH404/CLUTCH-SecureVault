@@ -1,5 +1,8 @@
 # CLUTCH-SecureVault
 
+**Windows x64 (desktop or laptop):** go to [Releases](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/releases), choose the newest Windows desktop preview, verify its published `SHA256SUMS.txt`, and launch `CLUTCH-SecureVault.exe`. No Python source checkout or separate installer is required. The executable is unsigned and experimental. Use disposable data only; independent cryptographic review remains pending.
+
+
 ## CLUTCH Studio — development preview
 
 **Encrypted file operations workspace.** Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch, create a verified no-overwrite ciphertext backup, and use authenticated recovery baselines to check backup readiness.

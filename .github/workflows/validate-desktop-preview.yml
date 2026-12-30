@@ -1,8 +1,5 @@
 name: Published Windows preview validation
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/validate-desktop-preview.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,10 +8,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 8
     env:
-      RELEASE_TAG: desktop-preview-2026-12-27
+      RELEASE_TAG: desktop-preview-2026-12-30
       EXE_NAME: CLUTCH-SecureVault.exe
       EXPECTED_TITLE: CLUTCH-SecureVault
-      EXPECTED_SHA256: 5736f7615db0c3e4b842f8854a130e9fc73f1a8127c7e78a218c041d74e0dc8c
+      EXPECTED_SHA256: 4a166d0d9722c2b6e954c51d662f170c3811efbd5ab8f7d509a076957da7e8b7
     steps:
       - name: Download exact preview and verify checksum
         shell: pwsh
