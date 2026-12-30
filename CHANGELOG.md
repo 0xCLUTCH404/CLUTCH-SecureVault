@@ -4,6 +4,7 @@
 
 - Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch and create a verified no-overwrite ciphertext backup.
 - Added regression checks and an operator guide.
+- Added a self-contained printable HTML report export with explicit display limits and escaped evidence.
 
 ## Unreleased
 
