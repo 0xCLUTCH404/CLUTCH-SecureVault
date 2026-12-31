@@ -15,7 +15,7 @@ BG, PANEL, RED, WHITE = "#09090b", "#18181b", "#ee0113", "#ffffff"
 
 
 def backend_path():
-    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
     name = "clutch-securevault.exe" if os.name == "nt" else "clutch-securevault"
     return root / name if getattr(sys, "frozen", False) else root / "target" / "release" / name
 

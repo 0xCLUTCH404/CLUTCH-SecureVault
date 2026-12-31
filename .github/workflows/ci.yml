@@ -34,4 +34,4 @@ jobs:
           python-version: "3.12"
       - run: rustup toolchain install stable --profile minimal
       - run: cargo +stable build --release --locked
-      - run: python -m unittest test_recovery test_recovery_integration test_studio test_studio_common -v
+      - run: python -m unittest tests.test_recovery tests.test_recovery_integration tests.test_studio tests.test_studio_common -v

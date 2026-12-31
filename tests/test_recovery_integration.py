@@ -9,7 +9,7 @@ from recovery import create_baseline, check_recovery
 from studio_common import export_report
 from vault_files import publish_backup
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "target" / "release" / ("clutch-securevault.exe" if os.name == "nt" else "clutch-securevault")
 PASSWORD = "fixture passphrase"
 

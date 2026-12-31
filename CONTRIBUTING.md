@@ -1,6 +1,6 @@
 # Contributing
 
-1. Read [README](README.md), [architecture](ARCHITECTURE.md) and [security policy](SECURITY.md).
+1. Read [README](README.md), [architecture](docs/ARCHITECTURE.md) and [security policy](SECURITY.md).
 2. Discuss substantial changes before implementation. For a bug, include expected and actual behavior and a sanitized reproduction.
 3. Create a focused branch from the default branch. Keep changes and tests in the same PR where practical; do not split changes solely to inflate contribution counts.
 4. Install stable Rust with Cargo, rustfmt and Clippy; use the checked-in lockfile.

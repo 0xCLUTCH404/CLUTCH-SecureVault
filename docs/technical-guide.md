@@ -27,4 +27,4 @@ CI checks formatting, tests and Clippy on Linux and Windows; the separate depend
 
 Experimental, not independently audited. Do not use for real secrets. Offline password guessing, malware, weak passphrases, OS-level compromise and residual copies remain risks. The CLI leaves original data intact; use disposable files in a private directory. Sensitive buffers are best-effort zeroized.
 
-See [architecture](../ARCHITECTURE.md), [security](../SECURITY.md) and [contribution workflow](../CONTRIBUTING.md).
+See [architecture](ARCHITECTURE.md), [security](../SECURITY.md) and [contribution workflow](../CONTRIBUTING.md).

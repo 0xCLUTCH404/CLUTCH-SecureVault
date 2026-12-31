@@ -13,13 +13,13 @@ Build the Rust backend, create a disposable text file, encrypt with a unique tes
 **Recovery workflow:** create an authenticated recovery baseline from a selected set of vaults (one passphrase), export its JSON reference, then compare a dedicated backup folder against it. Results distinguish missing, modified, unexpected, ambiguous and unreadable files from password authentication failures. A matching SHA-256 plus successful authentication is not a plaintext restore test; verify real restores separately using disposable data.
 
 See [Studio operator guide](docs/STUDIO.md) for workflow, limitations and verification. This is an experimental local workspace, not a production security product.
-For development, launch the current Studio workspace with `python desktop.py`. The command-line interface remains supported.
+For development, launch the current Studio workspace with `python src/desktop.py`. The command-line interface remains supported.
 
 ## Windows desktop preview
 
-Use disposable files only. Build the unchanged cryptographic engine with `cargo build --release --locked` and double-click `Launch-Windows.cmd` (Python 3.10+ and Tk required). The desktop interface sends the passphrase to the bundled executable over stdin, never through command arguments or environment variables. The new `--passphrase-stdin` mode expects one LF-terminated UTF-8 passphrase (two matching lines for encryption), up to 4096 bytes each. Do not put real passphrases in shell commands or scripts. Python/Tk cannot guarantee all copies of a passphrase are wiped from memory. Independent review remains required.
+Use disposable files only. Build the unchanged cryptographic engine with `cargo build --release --locked` and double-click `scripts/Launch-Windows.cmd` (Python 3.10+ and Tk required). The desktop interface sends the passphrase to the bundled executable over stdin, never through command arguments or environment variables. The new `--passphrase-stdin` mode expects one LF-terminated UTF-8 passphrase (two matching lines for encryption), up to 4096 bytes each. Do not put real passphrases in shell commands or scripts. Python/Tk cannot guarantee all copies of a passphrase are wiped from memory. Independent review remains required.
 
-`Build-Windows.cmd` packages the Python UI and Rust backend into a Windows executable. Check [Windows Actions](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/actions/workflows/desktop-windows.yml) for build status and artifacts.
+`scripts/Build-Windows.cmd` packages the Python UI and Rust backend into a Windows executable. Check [Windows Actions](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/actions/workflows/desktop-windows.yml) for build status and artifacts.
 
 ### 🇬🇧 English · From a file to a vault and back
 
@@ -59,13 +59,13 @@ cargo clippy --locked --all-targets -- -D warnings
 ```
 
 This is a development preview. Independent review is required before storing
-real secrets. See [DESIGN.md](DESIGN.md) for the file format and threat model.
+real secrets. See [DESIGN.md](docs/DESIGN.md) for the file format and threat model.
 
 — **CLUTCH0x**
 
 ## Documentation and contributing
 
-- [Architecture](ARCHITECTURE.md) · [Technical guide](docs/technical-guide.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Technical guide](docs/technical-guide.md)
 - [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 - [CI runs](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/actions)
 
