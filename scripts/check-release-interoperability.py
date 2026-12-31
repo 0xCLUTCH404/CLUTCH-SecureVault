@@ -1,4 +1,4 @@
-"""Optional independent check of a trusted released SecureVault Rust backend.
+"""Cross-implementation check of a trusted SecureVault Rust backend.
 
 Uses disposable bytes only. Requires separately installed cryptography and PyNaCl.
 Run: python scripts/check-release-interoperability.py PATH_TO_BACKEND
@@ -9,7 +9,10 @@ import subprocess
 import tempfile
 
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
-from nacl.bindings import crypto_aead_xchacha20poly1305_ietf_decrypt
+from nacl.bindings import (
+    crypto_aead_xchacha20poly1305_ietf_decrypt,
+    crypto_aead_xchacha20poly1305_ietf_encrypt,
+)
 
 
 def check(backend: pathlib.Path) -> None:
@@ -46,19 +49,44 @@ def check(backend: pathlib.Path) -> None:
         ).derive(password)
         assert crypto_aead_xchacha20poly1305_ietf_decrypt(a[49:], a[:49], a[25:49], key) == original
 
+        # Fixed salt/nonce used only for disposable test vectors, never production.
+        for index, plain in enumerate((b"", original)):
+            salt = bytes([index]) * 16
+            nonce = bytes([index + 2]) * 24
+            header = b"CLUTCHSV\x01" + salt + nonce
+            reference_key = Argon2id(
+                salt=salt, length=32, iterations=3, lanes=4, memory_cost=65536
+            ).derive(password)
+            reference = root / f"reference-{index}.vault"
+            reference.write_bytes(header + crypto_aead_xchacha20poly1305_ietf_encrypt(
+                plain, header, nonce, reference_key
+            ))
+            target = root / f"reference-{index}.out"
+            run("verify", reference)
+            run("decrypt", reference, target)
+            assert target.read_bytes() == plain
+
         run("verify", first)
         run("decrypt", first, restored)
         assert restored.read_bytes() == original and source.read_bytes() == original
 
         damaged = root / "damaged.vault"
-        damaged.write_bytes(a[:-1] + bytes([a[-1] ^ 1]))
-        run("decrypt", damaged, refused, expected=1)
-        assert not refused.exists()
+        for offset in (0, 8, 9, 25, 49, len(a) - 1):
+            corrupted = bytearray(a)
+            corrupted[offset] ^= 1
+            damaged.write_bytes(corrupted)
+            run("verify", damaged, expected=1)
+            run("decrypt", damaged, refused, expected=1)
+            assert not refused.exists()
+        for truncated in (a[:48], a[:-1], a + b"\x00"):
+            damaged.write_bytes(truncated)
+            run("decrypt", damaged, refused, expected=1)
+            assert not refused.exists()
         run("verify", first, expected=1, phrase=b"incorrect-test-phrase")
         run("decrypt", first, restored, expected=1)
         assert restored.read_bytes() == original
 
-    print("PASS: independent decrypt, distinct salt/nonce, round-trip, tamper rejection, wrong password rejection, no-clobber.")
+    print("PASS: bidirectional independent interoperability (empty/binary), distinct salt/nonce, round-trip, tamper rejection, wrong password rejection, no-clobber.")
 
 
 if __name__ == "__main__":

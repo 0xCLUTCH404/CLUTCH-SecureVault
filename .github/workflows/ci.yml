@@ -35,3 +35,24 @@ jobs:
       - run: rustup toolchain install stable --profile minimal
       - run: cargo +stable build --release --locked
       - run: python -m unittest tests.test_recovery tests.test_recovery_integration tests.test_studio tests.test_studio_common -v
+  independent-interoperability:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            backend: target/release/clutch-securevault
+          - os: windows-latest
+            backend: target/release/clutch-securevault.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --release --locked
+      - run: python -m pip install cryptography==51.0.1 PyNaCl==1.6.2
+      - run: python scripts/check-release-interoperability.py "${{ matrix.backend }}"
