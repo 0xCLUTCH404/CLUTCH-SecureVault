@@ -1,7 +1,8 @@
 # CLUTCH-SecureVault
 
-**Windows x64 (desktop or laptop):** go to [Releases](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/releases), choose the newest Windows desktop preview, verify its published `SHA256SUMS.txt`, and launch `CLUTCH-SecureVault.exe`. No Python source checkout or separate installer is required. The executable is unsigned and experimental. Use disposable data only; independent cryptographic review remains pending.
+## Current release — 30 December 2026 · Studio preview
 
+**Windows x64 (desktop and laptop):** [Download CLUTCH-SecureVault.exe](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/releases/download/desktop-preview-2026-12-30/CLUTCH-SecureVault.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/releases/download/desktop-preview-2026-12-30/SHA256SUMS.txt) · [Release details](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/releases/tag/desktop-preview-2026-12-30). Verify the checksum before running. The portable executable is unsigned; source files are for developers. Use disposable data only; independent cryptographic review remains pending.
 
 ## CLUTCH Studio — development preview
 
@@ -12,7 +13,7 @@ Build the Rust backend, create a disposable text file, encrypt with a unique tes
 **Recovery workflow:** create an authenticated recovery baseline from a selected set of vaults (one passphrase), export its JSON reference, then compare a dedicated backup folder against it. Results distinguish missing, modified, unexpected, ambiguous and unreadable files from password authentication failures. A matching SHA-256 plus successful authentication is not a plaintext restore test; verify real restores separately using disposable data.
 
 See [Studio operator guide](docs/STUDIO.md) for workflow, limitations and verification. This is an experimental local workspace, not a production security product.
-Launch with `python desktop.py`; the original interface is available with `python desktop.py --classic` and the CLI is unchanged.
+For development, launch the current Studio workspace with `python desktop.py`. The command-line interface remains supported.
 
 ## Windows desktop preview
 
@@ -69,8 +70,3 @@ real secrets. See [DESIGN.md](DESIGN.md) for the file format and threat model.
 - [CI runs](https://github.com/0xCLUTCH404/CLUTCH-SecureVault/actions)
 
 
-## Windows Desktop Preview
-
-![CLUTCH-SecureVault Windows interface](docs/screenshots/CLUTCH-SecureVault.webp)
-
-*Preview with CLUTCH logo added to the original screenshot; updated runtime capture pending.*

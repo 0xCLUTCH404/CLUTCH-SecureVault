@@ -1,18 +1,18 @@
 # Changelog
 
-## Unreleased — Recovery readiness
+## 30 December 2026 — recovery readiness preview
 
 - Add authenticated recovery baselines and recovery readiness reports with distinct fingerprint and password checks.
 - Bind authentication to bounded private ciphertext snapshots, reject observable source replacement, and retain no-clobber publication for verified backups.
 - Cover malformed baselines, filename collisions, missing and tampered backups, staging mutation and concurrent destination creation; run real-engine recovery tests in CI.
 
-## Unreleased — Studio development preview
+## Included Studio capabilities
 
 - Use the unchanged Rust engine for encrypt/decrypt/verify; inventory ciphertext format and fingerprints, authenticate a batch and create a verified no-overwrite ciphertext backup.
 - Added regression checks and an operator guide.
 - Added a self-contained printable HTML report export with explicit display limits and escaped evidence.
 
-## Unreleased
+## Earlier development
 
 - Cover authenticated rejection of trailing bytes and exact plaintext/vault size limits with regression tests.
 
