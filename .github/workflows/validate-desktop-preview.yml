@@ -8,10 +8,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 8
     env:
-      RELEASE_TAG: desktop-preview-2026-12-30
+      RELEASE_TAG: desktop-preview-2027-01-01
       EXE_NAME: CLUTCH-SecureVault.exe
       EXPECTED_TITLE: CLUTCH-SecureVault
-      EXPECTED_SHA256: 4a166d0d9722c2b6e954c51d662f170c3811efbd5ab8f7d509a076957da7e8b7
+      EXPECTED_SHA256: 757d06f22b95f9e2aca90886ced45b25f43a72530c20b9ea55299ccb8fb942de
     steps:
       - name: Download exact preview and verify checksum
         shell: pwsh
