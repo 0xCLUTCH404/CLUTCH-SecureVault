@@ -1,0 +1,43 @@
+name: Published cryptographic interoperability
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/published-crypto-validation.yml'
+      - 'scripts/check-published-backend.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packaged-interop:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned independent verifier
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m venv "$env:RUNNER_TEMP\clutch-review"
+          $review = "$env:RUNNER_TEMP\clutch-review\Scripts\python.exe"
+          & $review -m pip install --require-hashes --only-binary=:all: -r requirements-bootstrap.txt
+          & $review -m pip install pyinstaller==6.14.2 cryptography==51.0.1 PyNaCl==1.6.2
+          & $review -m pip check
+          python -m venv "$env:RUNNER_TEMP\clutch-audit"
+          $audit = "$env:RUNNER_TEMP\clutch-audit\Scripts\python.exe"
+          & $audit -m pip install --require-hashes --only-binary=:all: -r requirements-bootstrap.txt
+          & $audit -m pip install pip-audit==2.10.1
+          & $audit -m pip_audit --strict --progress-spinner off --path "$env:RUNNER_TEMP\clutch-review\Lib\site-packages"
+      - name: Download exact published preview and verify its embedded backend
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = Join-Path $env:RUNNER_TEMP 'published-crypto'
+          gh release download desktop-preview-2027-01-01 --repo $env:GITHUB_REPOSITORY --pattern CLUTCH-SecureVault.exe --pattern SHA256SUMS.txt --dir $dir
+          & "$env:RUNNER_TEMP\clutch-review\Scripts\python.exe" scripts/check-published-backend.py (Join-Path $dir 'CLUTCH-SecureVault.exe') (Join-Path $dir 'SHA256SUMS.txt')
