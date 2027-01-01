@@ -10,18 +10,19 @@ concurrency:
   group: desktop-preview-${{ github.repository }}
   cancel-in-progress: false
 env:
-  SOURCE_SHA: 'a560de661bcbf8d733a0cc71eb285f257ca904a1'
-  BUILD_RUN: '52842383043'
-  ARTIFACT_ID: '18278259641'
-  ARTIFACT_DIGEST: 'sha256:583ab9f390bd11f4ed6f10ed408081bdcf05b569b5afcfc2a0d14dd41f32c072'
+  SOURCE_SHA: '1fc53a75a75451fb059c3656139beb1906bee905'
+  BUILD_RUN: '53068974263'
+  ARTIFACT_ID: '18372693699'
+  ARTIFACT_DIGEST: 'sha256:226dfa69624d7491239923b17a722ca2f354d5ee21199fbbb5f30f98607d7ef8'
   ARTIFACT: 'CLUTCH-SecureVault-Windows'
   EXE: 'CLUTCH-SecureVault.exe'
-  EXPECTED_SHA256: '4a166d0d9722c2b6e954c51d662f170c3811efbd5ab8f7d509a076957da7e8b7'
-  TAG: 'desktop-preview-2026-12-30'
-  REQUIRED_RUNS: '52842383069:.github/workflows/ci.yml 52842383043:.github/workflows/desktop-windows.yml'
+  TAG: 'desktop-preview-2027-01-01'
+  REQUIRED_RUNS: '53068974263:.github/workflows/desktop-windows.yml 53068974305:.github/workflows/ci.yml'
 jobs:
   verify-source:
     if: github.ref == 'refs/heads/main'
+    outputs:
+      exe_sha: ${{ steps.artifact.outputs.exe_sha }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,6 +43,26 @@ jobs:
             gh api "repos/$repo/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" --arg workflow "$workflow" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .path == $workflow and .status == "completed" and .conclusion == "success"'
           done
           gh api "repos/$repo/actions/artifacts/$ARTIFACT_ID" | jq -e --arg name "$ARTIFACT" --arg digest "$ARTIFACT_DIGEST" --arg sha "$SOURCE_SHA" --arg run "$BUILD_RUN" '.name == $name and .digest == $digest and (.expired | not) and .workflow_run.head_sha == $sha and (.workflow_run.id | tostring) == $run'
+      - name: Hash the executable inside the pinned artifact archive
+        id: artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > verified-artifact.zip
+          test "$(sha256sum verified-artifact.zip | cut -d ' ' -f1)" = "${ARTIFACT_DIGEST#sha256:}"
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import zipfile
+          exe = os.environ["EXE"]
+          with zipfile.ZipFile("verified-artifact.zip") as archive:
+              if archive.namelist() != [exe]:
+                  raise SystemExit("Unexpected artifact contents")
+              digest = hashlib.sha256(archive.read(exe)).hexdigest()
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"exe_sha={digest}\n")
+          print(f"Verified executable SHA-256: {digest}")
+          PY
   packaged-startup:
     needs: verify-source
     runs-on: windows-latest
@@ -52,6 +73,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       EXPECTED_TITLE: 'CLUTCH-SecureVault'
+      EXPECTED_SHA256: ${{ needs.verify-source.outputs.exe_sha }}
     steps:
       - name: Download the exact main build and verify executable SHA-256
         shell: pwsh
@@ -61,6 +83,7 @@ jobs:
           gh run download $env:BUILD_RUN --repo $env:GITHUB_REPOSITORY --name $env:ARTIFACT --dir $dir
           if ($LASTEXITCODE -ne 0) { throw 'Artifact download failed' }
           $exe = Join-Path $dir $env:EXE
+          if ($env:EXPECTED_SHA256 -notmatch '^[0-9a-f]{64}$') { throw 'Invalid expected SHA-256' }
           if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:EXPECTED_SHA256) { throw 'Executable SHA-256 mismatch' }
       - name: Launch exact executable, verify responsive window and exit
         shell: pwsh
@@ -113,12 +136,14 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      OLD_PREVIEWS: 'desktop-preview-2026-12-27'
+      OLD_PREVIEWS: 'desktop-preview-2026-12-30'
+      EXPECTED_SHA256: ${{ needs.verify-source.outputs.exe_sha }}
     steps:
       - name: Download and independently check the verified executable
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
           gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir release-assets
           test "$(sha256sum "release-assets/$EXE" | cut -d ' ' -f1)" = "$EXPECTED_SHA256"
           printf '%s  %s\n' "$EXPECTED_SHA256" "$EXE" > release-assets/SHA256SUMS.txt
@@ -128,14 +153,14 @@ jobs:
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
           test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          existing_tag="$(gh api "repos/$repo/git/matching-refs/tags/$TAG" --jq '.[] | select(.ref == "refs/tags/desktop-preview-2026-12-30") | .object.sha')"
+          existing_tag="$(gh api "repos/$repo/git/matching-refs/tags/$TAG" | jq -r --arg ref "refs/tags/$TAG" '.[] | select(.ref == $ref) | .object.sha')"
           if [[ -n "$existing_tag" && "$existing_tag" != "$SOURCE_SHA" ]]; then
             echo "Tag does not identify the validated source; refusing publication."
             exit 1
           fi
           if ! gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
             printf 'CLUTCH Windows x64 desktop preview. For both desktop and laptop computers. Download the single executable; the sources are for developers only.\n\nSource: %s\nWindows build: https://github.com/%s/actions/runs/%s\nExecutable SHA-256: %s\n\nUnsigned development preview; manual usability and independent security review remain necessary. Review the project documentation and use only with authorization.\n' "$SOURCE_SHA" "$repo" "$BUILD_RUN" "$EXPECTED_SHA256" > release-notes.txt
-            gh release create "$TAG" "release-assets/$EXE" release-assets/SHA256SUMS.txt --repo "$repo" --target "$SOURCE_SHA" --prerelease --latest=false --title "Windows Desktop Preview — 30 Dec 2026" --notes-file release-notes.txt
+            gh release create "$TAG" "release-assets/$EXE" release-assets/SHA256SUMS.txt --repo "$repo" --target "$SOURCE_SHA" --prerelease --latest=false --title "Windows Desktop Preview — 01 Jan 2027" --notes-file release-notes.txt
           fi
           test "$(gh api "repos/$repo/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE_SHA"
           gh release view "$TAG" --repo "$repo" --json assets | jq -e --arg exe "$EXE" '([.assets[].name] | sort) == ([$exe,"SHA256SUMS.txt"] | sort)'
@@ -152,6 +177,8 @@ jobs:
           for old in $OLD_PREVIEWS; do
             test "$old" != "$TAG"
             if grep -Fxq -- "$old" <<< "$existing"; then
+              test "$(gh api "repos/$repo/git/ref/tags/$old" --jq .object.sha)" = "a560de661bcbf8d733a0cc71eb285f257ca904a1"
+              test "$(gh release view "$old" --repo "$repo" --json isPrerelease --jq .isPrerelease)" = "true"
               gh release delete "$old" --repo "$repo" --yes
             fi
           done
